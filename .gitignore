@@ -1,0 +1,7 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/schemas/
+# Fetched by `npm run models` (the encoder is over GitHub's 100 MB limit)
+models/
+.env*
+*.log

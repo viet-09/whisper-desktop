@@ -1,0 +1,6 @@
+# sherpa-onnx ships its Windows static libs built against the static CRT (/MT),
+# so the whole binary must link the CRT statically too — otherwise MSVC fails
+# with LNK2038 RuntimeLibrary mismatches. It also drops the VC++ redist
+# dependency of the app itself.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

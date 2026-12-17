@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Whisper Desktop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+
+<body>
+  <!-- ═══════════════════ OVERLAY VIEW ═══════════════════ -->
+  <div id="overlay-view" class="view active">
+    <!-- Drag Region (title bar area) -->
+    <div id="drag-region" data-tauri-drag-region>
+      <div class="control-bar" data-tauri-drag-region>
+        <button id="btn-settings" class="icon-btn" title="Cài đặt (Settings)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+
+        <!-- Activity switcher -->
+        <div class="activity-switcher">
+          <button class="activity-tab active" data-activity="live" title="Nhận diện giọng nói trực tiếp" type="button">
+            🎙 Live<span id="live-tab-badge" class="live-tab-badge"></span>
+          </button>
+          <button class="activity-tab" data-activity="library" title="Lịch sử sessions đã lưu" type="button">📚 Thư viện</button>
+        </div>
+
+        <div class="toolbar-spacer" data-tauri-drag-region></div>
+
+        <button id="btn-window-mode" class="icon-btn" title="Mở rộng / Thu gọn cửa sổ">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 3 21 3 21 9" />
+            <polyline points="9 21 3 21 3 15" />
+            <line x1="21" y1="3" x2="14" y2="10" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+        </button>
+
+        <button id="btn-pin" class="icon-btn active" title="Ghim nổi trên cùng (Always on top)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 17v5" />
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76z" />
+          </svg>
+        </button>
+
+        <button id="btn-close" class="icon-btn close-btn" title="Đóng ứng dụng">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Transcript Area (Live activity panel) -->
+    <div id="transcript-container" class="activity-panel active" data-activity="live">
+      <!-- Live status row: engine · state · languages · audio source -->
+      <div class="live-status-row">
+        <div class="engine-pill" id="engine-pill">
+          <span class="engine-pill-label" id="engine-label">⚡ Kanaria v1.0</span>
+        </div>
+        <div class="status-area">
+          <span id="status-indicator" class="status-dot disconnected"></span>
+          <span id="status-text" class="status-text">Sẵn sàng</span>
+        </div>
+        <span id="live-lang" class="live-lang" title="Ngôn ngữ & chế độ">auto</span>
+        <select id="select-audio-source" class="source-select" title="Nguồn âm thanh (⌘1/2/3)">
+          <option value="system">🔊 System</option>
+          <option value="microphone" selected>🎤 Mic</option>
+          <option value="both">🔊+🎤 Cả hai</option>
+        </select>
+        <select id="select-speaker-count-quick" class="source-select" title="Số người nói — chọn đúng số để không hiện thừa người">
+          <option value="0">👥 Tự động</option>
+          <option value="1">👥 1 người</option>
+          <option value="2">👥 2 người</option>
+          <option value="3">👥 3 người</option>
+          <option value="4">👥 4 người</option>
+          <option value="5">👥 5 người</option>
+          <option value="6">👥 6 người</option>
+        </select>
+      </div>
+
+      <div id="transcript-content">
+        <div class="transcript-placeholder">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+            opacity="0.4">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="23" />
+            <line x1="8" y1="23" x2="16" y2="23" />
+          </svg>
+          <p>Nhấn ▶ để bắt đầu nhận diện giọng nói</p>
+        </div>
+      </div>
+
+      <!-- Live action row: primary start/stop + pause + overflow menu -->
+      <div class="live-action-row">
+        <button id="btn-start" class="primary-action-btn" title="Bắt đầu / Dừng (⌘↩)">
+          <svg id="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <svg id="icon-stop" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+          </svg>
+          <span id="btn-start-label">Bắt đầu</span>
+        </button>
+
+        <button id="btn-pause" class="action-btn" title="Tạm dừng" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+        </button>
+
+        <div class="more-menu-wrap">
+          <button id="btn-more" class="icon-btn" title="Thêm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+            </svg>
+          </button>
+          <div id="more-menu" class="more-menu" style="display:none">
+            <button id="btn-copy" class="more-menu-item" type="button">📋 Sao chép văn bản</button>
+            <button id="btn-clear" class="more-menu-item" type="button">🗑 Xóa màn hình</button>
+            <div class="more-menu-sep"></div>
+            <div class="more-menu-label">Hiển thị</div>
+            <div class="floating-controls">
+              <div class="font-controls">
+                <button id="btn-font-down" class="float-btn" title="Giảm cỡ chữ">A−</button>
+                <span id="font-size-display" class="font-size-label">16</span>
+                <button id="btn-font-up" class="float-btn" title="Tăng cỡ chữ">A+</button>
+              </div>
+              <div class="color-controls">
+                <button class="color-dot active" data-color="#ffffff" title="Trắng" style="background:#ffffff;"></button>
+                <button class="color-dot" data-color="#ffd700" title="Vàng" style="background:#ffd700;"></button>
+                <button class="color-dot" data-color="#00e5ff" title="Xanh" style="background:#00e5ff;"></button>
+              </div>
+            </div>
+            <div class="more-menu-sep"></div>
+            <button id="btn-compact" class="more-menu-item" type="button">⤢ Compact — ẩn thanh công cụ</button>
+            <button id="btn-auto-hide" class="more-menu-item" type="button">✓ Tự ẩn khi đang chạy</button>
+            <button id="btn-shortcuts" class="more-menu-item" type="button">⌨️ Phím tắt</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Library activity panel — saved sessions (list + viewer) -->
+    <div id="library-panel" class="activity-panel" data-activity="library">
+      <!-- Session list -->
+      <div id="sessions-list-panel" class="sessions-body">
+        <div class="sessions-search-row">
+          <input id="input-session-search" type="text" placeholder="Tìm kiếm phiên ghi âm..." class="sessions-search-input" />
+          <button id="btn-open-transcripts" class="icon-btn small" title="Mở thư mục lưu transcript">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+          </button>
+        </div>
+        <div id="sessions-list"></div>
+      </div>
+
+      <!-- Session viewer (shown when a session is selected) -->
+      <div id="session-viewer" class="sessions-body" style="display:none">
+        <div class="session-viewer-header">
+          <button id="btn-session-back-to-list" class="icon-btn" title="Quay lại">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+          </button>
+          <span id="session-viewer-title" class="session-viewer-title-text"></span>
+          <button id="btn-session-edit-title" class="icon-btn small" title="Đổi tên">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+            </svg>
+          </button>
+          <button id="btn-session-export-srt" class="btn-secondary small" title="Xuất .srt">.srt</button>
+          <button id="btn-session-export-txt" class="btn-secondary small" title="Xuất .txt">.txt</button>
+          <button id="btn-session-copy" class="session-copy-btn" title="Sao chép nội dung">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            Copy
+          </button>
+        </div>
+        <div id="session-viewer-content" class="session-content-scroll"></div>
+      </div>
+    </div>
+
+    <!-- Resize Handle -->
+    <div id="resize-handle"></div>
+  </div>
+
+  <!-- ═══════════════════ SETTINGS VIEW ═══════════════════ -->
+  <div id="settings-view" class="view">
+    <div id="settings-drag" data-tauri-drag-region>
+      <div class="settings-header">
+        <button id="btn-back" class="icon-btn" title="Quay lại">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+        </button>
+        <h2>Cài đặt</h2>
+        <button id="btn-save-settings-top" class="icon-btn save-btn-top" title="Lưu & Đóng">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="settings-body" style="padding: 16px;">
+      <!-- Speech recognition engine -->
+      <div class="settings-section">
+        <span class="field-label">Nhận dạng giọng nói</span>
+        <select id="select-stt-engine" style="width: 100%; margin-top: 6px; padding: 8px; border-radius: 6px; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15);">
+          <option value="local">Kanaria v1.0 — trên máy, offline (khuyên dùng)</option>
+          <option value="gemini">Gemini Transcribe Live 1 — qua internet</option>
+        </select>
+        <p class="hint">Kanaria chạy offline trên CPU, không gửi âm thanh đi đâu. Gemini gửi âm thanh có tiếng nói lên Google (key miễn phí: Google có thể dùng để cải thiện sản phẩm) và cần API key bên dưới. Nếu Gemini lỗi, app tự chuyển sang Kanaria. Đổi lựa chọn có hiệu lực ở lần Bắt đầu kế tiếp.</p>
+      </div>
+
+      <!-- Vocabulary -->
+      <div class="settings-section">
+        <span class="field-label">Từ vựng ưu tiên (tên riêng, katakana...)</span>
+        <textarea id="input-vocabulary" rows="2" placeholder="Ví dụ: ホロライブ、スパチャ、田中さん" style="width: 100%; margin-top: 6px; padding: 8px; border-radius: 6px; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15); font-size: 14px; resize: vertical;"></textarea>
+        <p class="hint">Mỗi từ cách nhau bằng dấu phẩy hoặc xuống dòng. Giúp nhận đúng tên người, tên riêng và từ ngoại lai hay gặp.</p>
+      </div>
+
+      <!-- Speaker diarization -->
+      <div class="settings-section">
+        <span class="field-label">Phân biệt người nói</span>
+        <label class="radio-option" style="margin-top: 6px;"><input type="checkbox" id="check-diarization" checked /><span class="radio-label">Gắn nhãn Người 1, Người 2... cho từng câu</span></label>
+        <select id="select-speaker-sensitivity" style="width: 100%; margin-top: 6px; padding: 8px; border-radius: 6px; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15);">
+          <option value="low">Độ nhạy thấp — gộp giọng dễ hơn (ít người, giọng khác biệt rõ)</option>
+          <option value="medium" selected>Độ nhạy vừa (khuyên dùng)</option>
+          <option value="high">Độ nhạy cao — tách giọng dễ hơn (giọng na ná nhau)</option>
+        </select>
+        <select id="select-speaker-count" style="width: 100%; margin-top: 6px; padding: 8px; border-radius: 6px; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15);">
+          <option value="0">Số người nói: tự đoán</option>
+          <option value="1">1 người</option>
+          <option value="2">2 người</option>
+          <option value="3">3 người</option>
+          <option value="4">4 người</option>
+          <option value="5">5 người</option>
+          <option value="6">6 người</option>
+        </select>
+        <p class="hint">Chạy offline trên máy. Nếu biết có bao nhiêu người phát tiếng (không tính bạn khi bạn tắt mic), hãy chọn đúng số đó: app sẽ không bao giờ hiện thừa người. Nhãn của các câu trước có thể được sửa lại khi app nghe thêm và phân biệt giọng chắc hơn.</p>
+      </div>
+
+      <div class="settings-section">
+        <span class="field-label">Chế độ dịch</span>
+        <div style="margin-top: 6px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(95, 168, 50, 0.15); border: 1px solid var(--accent); border-radius: 6px; font-size: 14px;">
+          <span style="color: var(--accent);">🇯🇵 Tiếng Nhật → 🇻🇳 Tiếng Việt</span>
+          <span style="color: var(--text-muted);">(Cố định)</span>
+        </div>
+        <p class="hint">Dịch bằng Gemini Flash-Lite (3.1 và 3.5 chạy song song, lấy bản về trước).</p>
+      </div>
+
+      <!-- Gemini Translation -->
+      <div class="settings-section">
+        <span class="field-label">Gemini API Key (Google AI Studio)</span>
+        <input type="password" id="input-gemini-key" placeholder="Nhập API key để dịch và dùng Gemini STT..." style="width: 100%; margin-top: 6px; padding: 8px; border-radius: 6px; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15); font-size: 14px;" />
+        <p class="hint" style="margin-top: 4px;">Lấy API key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" style="color: var(--accent); text-decoration: underline;">aistudio.google.com/apikey</a>. Dùng để dịch Nhật → Việt và cho Gemini STT.</p>
+      </div>
+
+      <!-- Audio Source -->
+      <div class="settings-section">
+        <span class="field-label">Nguồn âm thanh (Audio Source)</span>
+        <div class="radio-group" id="audio-source-group" style="margin-top: 6px;">
+          <label class="radio-option"><input type="radio" name="audio-source" value="microphone" checked /><span class="radio-label">Microphone</span></label>
+          <label class="radio-option"><input type="radio" name="audio-source" value="system" /><span class="radio-label">System Audio (Loa/Âm thanh máy)</span></label>
+          <label class="radio-option"><input type="radio" name="audio-source" value="both" /><span class="radio-label">Cả hai (Mic + System)</span></label>
+        </div>
+      </div>
+
+      <!-- Display -->
+      <div class="settings-section">
+        <span class="field-label">Giao diện & Hiển thị</span>
+        <div class="slider-field" style="margin-top: 8px;">
+          <span class="field-label">Độ mờ nền (Opacity)</span>
+          <input type="range" id="range-opacity" min="20" max="100" value="85" />
+          <span id="opacity-value" class="range-value">85%</span>
+        </div>
+        <div class="slider-field">
+          <span class="field-label">Cỡ chữ (Font Size)</span>
+          <input type="range" id="range-font-size" min="12" max="64" value="16" />
+          <span id="font-size-value" class="range-value">16px</span>
+        </div>
+        <div class="slider-field">
+          <span class="field-label">Số dòng tối đa (Max Lines)</span>
+          <input type="range" id="range-max-lines" min="2" max="15" value="6" />
+          <span id="max-lines-value" class="range-value">6</span>
+        </div>
+      </div>
+
+      <!-- About Info -->
+      <div class="settings-section about-info" style="margin-top: 16px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px;">
+        <div class="about-app-header">
+          <span class="about-app-name" style="font-weight: 600; font-size: 15px;">Whisper Desktop</span>
+          <span class="about-app-version" style="opacity: 0.6; margin-left: 8px;">v1.0.0</span>
+        </div>
+        <p class="hint" style="margin-top: 4px;">Kanaria v1.0, Silero VAD và nhận dạng người nói chạy cục bộ. Phần dịch và Gemini STT (tuỳ chọn) dùng Gemini qua internet.</p>
+      </div>
+
+      <!-- Save -->
+      <div class="settings-actions" style="margin-top: 20px;">
+        <button id="btn-save-settings" class="primary-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          Lưu & Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ SHORTCUT SHEET ═══════════════════ -->
+  <div id="shortcut-sheet" class="modal-overlay" style="display:none">
+    <div class="modal-card shortcut-card">
+      <h3 class="shortcut-title">⌨️ Phím tắt</h3>
+      <table class="shortcut-table">
+        <tr><td><kbd>⌘↩</kbd> / <kbd>Ctrl+Enter</kbd></td><td>Bắt đầu / Dừng nhận diện</td></tr>
+        <tr><td><kbd>⌘1</kbd> / <kbd>⌘2</kbd> / <kbd>⌘3</kbd></td><td>Nguồn: System / Mic / Cả hai</td></tr>
+        <tr><td><kbd>⌘,</kbd> / <kbd>Ctrl+,</kbd></td><td>Mở Cài đặt</td></tr>
+        <tr><td><kbd>⌘P</kbd> / <kbd>Ctrl+P</kbd></td><td>Ghim cửa sổ nổi</td></tr>
+        <tr><td><kbd>⌘D</kbd> / <kbd>Ctrl+D</kbd></td><td>Compact — ẩn thanh công cụ</td></tr>
+        <tr><td><kbd>⌘M</kbd> / <kbd>Ctrl+M</kbd></td><td>Thu nhỏ cửa sổ</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Về màn hình chính / đóng bảng này</td></tr>
+        <tr><td><kbd>?</kbd></td><td>Mở bảng phím tắt</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <script src="/vendor/furigana/kuroshiro.min.js"></script>
+  <script src="/vendor/furigana/kuroshiro-analyzer-kuromoji.min.js"></script>
+  <script src="/js/tauri-mock.js"></script>
+  <script type="module" src="/js/settings.js"></script>
+  <script type="module" src="/js/ui.js"></script>
+  <script type="module" src="/js/stt-client.js"></script>
+  <script type="module" src="/js/gemini-translate.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+
+</html>

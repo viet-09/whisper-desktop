@@ -1,0 +1,21 @@
+{
+  "name": "whisper-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "models": "node scripts/download-models.mjs",
+    "test": "node src/js/stt-client.test.js && node src/js/gemini.test.js"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "playwright": "^1.63.0"
+  },
+  "dependencies": {
+    "@tauri-apps/plugin-opener": "^2.2.6",
+    "@tauri-apps/plugin-process": "^2.3.1"
+  }
+}
